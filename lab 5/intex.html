@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrightLeaf Co. | Business Layout</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Header + Navigation -->
+  <header class="site-header">
+    <div class="wrap nav-wrap">
+      <a class="brand" href="#" aria-label="BrightLeaf Co. home">
+        <span class="brand__mark" aria-hidden="true">BL</span>
+        <span class="brand__text">
+          <span class="brand__name">BrightLeaf Co.</span>
+          <span class="brand__tag">Business Solutions</span>
+        </span>
+      </a>
+
+      <!-- Mobile menu toggle (CSS-only using checkbox; no animations) -->
+      <input class="nav-toggle" type="checkbox" id="nav-toggle" />
+      <label class="nav-btn" for="nav-toggle" aria-label="Open menu">
+        <span class="nav-btn__bar"></span>
+        <span class="nav-btn__bar"></span>
+        <span class="nav-btn__bar"></span>
+      </label>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#services">Services</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <a class="nav__cta" href="#contact">Get a quote</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main content (simple placeholder sections) -->
+  <main class="wrap main">
+    <section id="home" class="panel">
+      <h1>Welcome to BrightLeaf Co.</h1>
+      <p class="muted">
+        This page demonstrates a responsive navigation bar and footer using Grid, Flexbox, and media queries.
+      </p>
+    </section>
+
+    <section id="services" class="panel">
+      <h2>Services</h2>
+      <ul class="list">
+        <li>Consulting & strategy</li>
+        <li>Website & UI support</li>
+        <li>Operations optimization</li>
+      </ul>
+    </section>
+
+    <section id="about" class="panel">
+      <h2>About</h2>
+      <p class="muted">
+        We help small businesses present clearly online and stay organized across devices.
+      </p>
+    </section>
+
+    <section id="contact" class="panel">
+      <h2>Contact</h2>
+      <p class="muted">Scroll to the footer to see contact details and social links.</p>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer" aria-labelledby="footer-title">
+    <div class="wrap footer-grid">
+      <div class="footer-col">
+        <h2 id="footer-title" class="footer-title">BrightLeaf Co.</h2>
+        <p class="muted">
+          Reliable support for modern business websites—clean, responsive, and accessible.
+        </p>
+      </div>
+
+      <section class="footer-col" aria-label="Contact details">
+        <h3>Contact</h3>
+        <address class="contact">
+          <div class="contact__row">
+            <span class="contact__label">Address</span>
+            <span class="contact__value">21 Market Road, Bengaluru, IN</span>
+          </div>
+          <div class="contact__row">
+            <span class="contact__label">Phone</span>
+            <a class="contact__value" href="tel:+911234567890">+91 12345 67890</a>
+          </div>
+          <div class="contact__row">
+            <span class="contact__label">Email</span>
+            <a class="contact__value" href="mailto:hello@brightleaf.example">hello@brightleaf.example</a>
+          </div>
+        </address>
+      </section>
+
+      <section class="footer-col" aria-label="Quick links">
+        <h3>Quick links</h3>
+        <ul class="footer-links">
+          <li><a href="#services">Services</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="#home">Back to top</a></li>
+        </ul>
+      </section>
+
+      <section class="footer-col" aria-label="Social media links">
+        <h3>Social</h3>
+        <div class="social">
+          <a class="social__link" href="https://www.linkedin.com/" target="_blank" rel="noreferrer">LinkedIn</a>
+          <a class="social__link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub</a>
+          <a class="social__link" href="https://x.com/" target="_blank" rel="noreferrer">X</a>
+          <a class="social__link" href="https://www.instagram.com/" target="_blank" rel="noreferrer">Instagram</a>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap footer-bottom">
+      <small>© 2025 BrightLeaf Co. All rights reserved.</small>
+      <small class="muted">Responsive with Grid + Flexbox • No Bootstrap</small>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Portfolio | Intro</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <span class="brand-name">Portfolio</span>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="#about">About</a>
+        <a href="#highlights">Highlights</a>
+        <a href="#connect">Connect</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container layout">
+    <!-- LEFT: profile card -->
+    <section class="card profile" aria-labelledby="name">
+      <div class="profile-top">
+        <img
+          class="avatar"
+          src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=480&q=80"
+          alt="Portrait of Alex Rivera"
+          loading="lazy"
+        />
+        <div class="identity">
+          <h1 id="name">Alex Rivera</h1>
+          <p class="title">Junior Product Designer • UI/UX • Accessibility-first</p>
+        </div>
+      </div>
+
+      <div class="profile-meta">
+        <div class="meta-item">
+          <span class="meta-label">Location</span>
+          <span class="meta-value">Bengaluru, IN</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Focus</span>
+          <span class="meta-value">Design systems + Prototyping</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Email</span>
+          <a class="meta-value" href="mailto:alex.rivera@email.com">alex.rivera@email.com</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: content -->
+    <section class="stack">
+      <section id="about" class="card" aria-labelledby="about-title">
+        <h2 id="about-title">About</h2>
+        <p>
+          I’m a new professional focused on turning complex ideas into simple, friendly digital experiences.
+          I enjoy wireframing, rapid prototyping, and refining UI details with a strong emphasis on accessibility.
+        </p>
+        <p>
+          Currently building a portfolio of case studies, collaborating with developers, and learning how to ship
+          clean, consistent interfaces that scale.
+        </p>
+      </section>
+
+      <section id="highlights" class="card" aria-labelledby="highlights-title">
+        <h2 id="highlights-title">Highlights</h2>
+
+        <div class="highlights">
+          <article class="chip">
+            <h3>Strengths</h3>
+            <ul>
+              <li>Wireframes → hi-fi mockups</li>
+              <li>Design critique & iteration</li>
+              <li>Accessibility basics (contrast, labels)</li>
+            </ul>
+          </article>
+
+          <article class="chip">
+            <h3>Tools</h3>
+            <ul>
+              <li>Figma</li>
+              <li>Notion</li>
+              <li>HTML/CSS fundamentals</li>
+            </ul>
+          </article>
+
+          <article class="chip">
+            <h3>Goals</h3>
+            <ul>
+              <li>Ship 3 case studies</li>
+              <li>Contribute to a design system</li>
+              <li>Learn usability testing</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="connect" class="card" aria-labelledby="connect-title">
+        <h2 id="connect-title">Connect</h2>
+        <p class="muted">
+          Want to collaborate or share feedback? Reach out on any platform below.
+        </p>
+
+        <div class="social">
+          <a class="social-link" href="https://www.linkedin.com/" target="_blank" rel="noreferrer">
+            <span class="social-dot" aria-hidden="true"></span>
+            LinkedIn
+          </a>
+          <a class="social-link" href="https://github.com/" target="_blank" rel="noreferrer">
+            <span class="social-dot" aria-hidden="true"></span>
+            GitHub
+          </a>
+          <a class="social-link" href="https://x.com/" target="_blank" rel="noreferrer">
+            <span class="social-dot" aria-hidden="true"></span>
+            X (Twitter)
+          </a>
+          <a class="social-link" href="https://www.instagram.com/" target="_blank" rel="noreferrer">
+            <span class="social-dot" aria-hidden="true"></span>
+            Instagram
+          </a>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <small>© <span id="year"></span> Alex Rivera. Built with HTML + CSS.</small>
+      <small class="muted">No Bootstrap.</small>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

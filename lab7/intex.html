@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookstore | Dynamic Book List</title>
+
+  <!-- Bootstrap CSS (CDN) -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="bg-body-tertiary">
+  <header class="border-bottom bg-white">
+    <div class="container py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <h1 class="h4 mb-0">BlueSky Bookstore</h1>
+        <p class="text-secondary mb-0 small">Dynamic list using JS + Bootstrap grid</p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="input-group input-group-sm search-w">
+          <span class="input-group-text">Search</span>
+          <input id="q" type="text" class="form-control" placeholder="Title or author..." />
+        </div>
+
+        <select id="genre" class="form-select form-select-sm genre-w" aria-label="Filter by genre">
+          <option value="all" selected>All genres</option>
+          <option value="Fiction">Fiction</option>
+          <option value="Non-fiction">Non-fiction</option>
+          <option value="Tech">Tech</option>
+          <option value="Self-help">Self-help</option>
+        </select>
+
+        <button id="reload" class="btn btn-sm btn-outline-primary">Reload</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <section class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h5 mb-1">Available books</h2>
+        <p class="text-secondary mb-0 small" id="countText">Loading…</p>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button id="sortPrice" class="btn btn-sm btn-outline-secondary">Sort by price</button>
+        <button id="sortRating" class="btn btn-sm btn-outline-secondary">Sort by rating</button>
+      </div>
+    </section>
+
+    <div id="alert" class="alert alert-info d-none" role="status"></div>
+
+    <!-- Bootstrap grid container -->
+    <section id="grid"
+      class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3"
+      aria-label="Book list">
+      <!-- Cards injected by JS -->
+    </section>
+  </main>
+
+  <!-- Quick view modal -->
+  <div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Book details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary">Add to cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // -------- Data fetching (simulated fetch) --------
+    // Uses async + fetch-like pattern to match the assignment requirement. [web:150]
+    async function fetchBooks() {
+      const books = [
+        {
+          id: "bk101",
+          title: "The Quiet Library",
+          author: "Mira Sen",
+          genre: "Fiction",
+          price: 349,
+          rating: 4.6,
+          description: "A gentle mystery set in a coastal town where every note matters.",
+          cover: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1200&q=80",
+          stock: 12
+        },
+        {
+          id: "bk102",
+          title: "Money, Simply",
+          author: "K. D’Souza",
+          genre: "Self-help",
+          price: 299,
+          rating: 4.3,
+          description: "A beginner-friendly guide to budgeting, saving, and habits that stick.",
+          cover: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=1200&q=80",
+          stock: 7
+        },
+        {
+          id: "bk103",
+          title: "Build with JavaScript",
+          author: "R. Malik",
+          genre: "Tech",
+          price: 499,
+          rating: 4.7,
+          description: "Projects-first learning: DOM, fetch patterns, and clean UI components.",
+          cover: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1200&q=80",
+          stock: 5
+        },
+        {
+          id: "bk104",
+          title: "History in Headlines",
+          author: "A. Roy",
+          genre: "Non-fiction",
+          price: 399,
+          rating: 4.2,
+          description: "Big events explained in short chapters with timelines and context.",
+          cover: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1200&q=80",
+          stock: 9
+        },
+        {
+          id: "bk105",
+          title: "Design Basics for Teams",
+          author: "S. Kapoor",
+          genre: "Tech",
+          price: 459,
+          rating: 4.5,
+          description: "A practical guide to design handoff, spacing, and consistency.",
+          cover: "https://images.unsplash.com/photo-1455885666463-1e5d2c0a12dd?auto=format&fit=crop&w=1200&q=80",
+          stock: 3
+        },
+        {
+          id: "bk106",
+          title: "Small Steps, Strong Mind",
+          author: "Neel Ahuja",
+          genre: "Self-help",
+          price: 279,
+          rating: 4.1,
+          description: "Simple routines to reduce stress and improve daily focus.",
+          cover: "https://images.unsplash.com/photo-1491841573634-28140fc7ced7?auto=format&fit=crop&w=1200&q=80",
+          stock: 15
+        },
+        {
+          id: "bk107",
+          title: "Fictional Cities",
+          author: "Tara Iyer",
+          genre: "Fiction",
+          price: 369,
+          rating: 4.0,
+          description: "Short stories exploring places that feel real—until they don’t.",
+          cover: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
+          stock: 6
+        },
+        {
+          id: "bk108",
+          title: "The Practical Notebook",
+          author: "J. Menon",
+          genre: "Non-fiction",
+          price: 199,
+          rating: 3.9,
+          description: "Thinking tools: checklists, frameworks, and planning templates.",
+          cover: "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1200&q=80",
+          stock: 20
+        }
+      ];
+
+      // simulate async load
+      await new Promise(r => setTimeout(r, 350));
+      return books;
+    }
+
+    // -------- DOM helpers --------
+    const grid = document.getElementById("grid");
+    const q = document.getElementById("q");
+    const genre = document.getElementById("genre");
+    const countText = document.getElementById("countText");
+    const alertBox = document.getElementById("alert");
+
+    const sortPriceBtn = document.getElementById("sortPrice");
+    const sortRatingBtn = document.getElementById("sortRating");
+    const reloadBtn = document.getElementById("reload");
+
+    let allBooks = [];
+    let viewBooks = [];
+    let priceAsc = true;
+    let ratingDesc = true;
+
+    function moneyINR(value) {
+      return "₹" + Number(value).toLocaleString("en-IN");
+    }
+
+    function showAlert(message, type = "info") {
+      alertBox.className = `alert alert-${type}`;
+      alertBox.textContent = message;
+      alertBox.classList.remove("d-none");
+    }
+
+    function hideAlert() {
+      alertBox.classList.add("d-none");
+    }
+
+    function createBookCard(book) {
+      // Bootstrap utilities for spacing + alignment [web:143]
+      const col = document.createElement("div");
+      col.className = "col";
+
+      col.innerHTML = `
+        <article class="card h-100 shadow-sm book-card">
+          <img src="${book.cover}" class="card-img-top book-cover" alt="Cover of ${book.title}">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h3 class="h6 card-title mb-1">${book.title}</h3>
+              <span class="badge text-bg-light border">${book.genre}</span>
+            </div>
+
+            <p class="text-secondary small mb-2">by ${book.author}</p>
+            <p class="card-text text-secondary small flex-grow-1 mb-3">
+              ${book.description}
+            </p>
+
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+              <div>
+                <div class="fw-bold">${moneyINR(book.price)}</div>
+                <div class="small text-secondary">⭐ ${book.rating} • Stock: ${book.stock}</div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" data-action="details" data-id="${book.id}">
+                  Details
+                </button>
+                <button class="btn btn-sm btn-primary" data-action="add" data-id="${book.id}">
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+      return col;
+    }
+
+    function renderBooks(list) {
+      grid.innerHTML = "";
+      list.forEach((b) => grid.appendChild(createBookCard(b))); // JS loop [requirement]
+      countText.textContent = `${list.length} book(s) shown`;
+    }
+
+    function applyFilters() {
+      const term = q.value.trim().toLowerCase();
+      const g = genre.value;
+
+      viewBooks = allBooks.filter((b) => {
+        const matchesText =
+          b.title.toLowerCase().includes(term) ||
+          b.author.toLowerCase().includes(term);
+
+        const matchesGenre = g === "all" ? true : b.genre === g;
+        return matchesText && matchesGenre;
+      });
+
+      renderBooks(viewBooks);
+      hideAlert();
+
+      if (viewBooks.length === 0) {
+        showAlert("No books match your search. Try another keyword or genre.", "warning");
+      }
+    }
+
+    function openModal(book) {
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+
+      modalTitle.textContent = book.title;
+      modalBody.innerHTML = `
+        <div class="d-flex gap-3 align-items-start">
+          <img src="${book.cover}" alt="Cover of ${book.title}" class="modal-cover rounded border">
+          <div>
+            <p class="mb-1 text-secondary">Author: <strong>${book.author}</strong></p>
+            <p class="mb-1 text-secondary">Genre: <strong>${book.genre}</strong></p>
+            <p class="mb-2 text-secondary">Rating: <strong>${book.rating}</strong></p>
+            <p class="mb-0">${book.description}</p>
+          </div>
+        </div>
+      `;
+
+      const modal = new bootstrap.Modal(document.getElementById("bookModal"));
+      modal.show();
+    }
+
+    // Event delegation for dynamic buttons
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const book = allBooks.find(b => b.id === id);
+      if (!book) return;
+
+      if (action === "details") {
+        openModal(book);
+      } else if (action === "add") {
+        showAlert(`Added "${book.title}" to cart (demo).`, "success");
+      }
+    });
+
+    // Sorting
+    sortPriceBtn.addEventListener("click", () => {
+      const dir = priceAsc ? 1 : -1;
+      viewBooks.sort((a, b) => (a.price - b.price) * dir);
+      priceAsc = !priceAsc;
+      renderBooks(viewBooks);
+    });
+
+    sortRatingBtn.addEventListener("click", () => {
+      const dir = ratingDesc ? -1 : 1; // rating high -> low by default
+      viewBooks.sort((a, b) => (a.rating - b.rating) * dir);
+      ratingDesc = !ratingDesc;
+      renderBooks(viewBooks);
+    });
+
+    // Filters
+    q.addEventListener("input", applyFilters);
+    genre.addEventListener("change", applyFilters);
+
+    // Initial load / reload
+    async function init() {
+      showAlert("Loading books…", "info");
+      allBooks = await fetchBooks();
+      viewBooks = [...allBooks];
+      renderBooks(viewBooks);
+      hideAlert();
+    }
+
+    reloadBtn.addEventListener("click", init);
+
+    init();
+  </script>
+</body>
+</html>

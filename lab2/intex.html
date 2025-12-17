@@ -1,0 +1,243 @@
+Here’s a unique responsive product gallery with index.html + style.css, using CSS Grid for the gallery layout and Flexbox inside each product card (for price/badge/button alignment), plus media queries to change column counts and image height. The grid uses repeat(auto-fit, minmax(...)) so it naturally adapts to available space, with extra breakpoints for fine control.​
+
+index.html
+xml
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accessory Shop | Product Gallery</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <div>
+          <h1 class="shop-title">Luma Accessories</h1>
+          <p class="shop-subtitle">Small details. Big style.</p>
+        </div>
+      </div>
+
+      <nav class="top-actions" aria-label="Quick links">
+        <a class="ghost" href="#gallery">Gallery</a>
+        <a class="ghost" href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-text">
+        <h2>Responsive Product Gallery</h2>
+        <p>
+          Explore bestselling accessories with a layout that automatically adjusts across desktop, tablet, and mobile.
+        </p>
+      </div>
+
+      <form class="filters" aria-label="Filter products">
+        <label class="field">
+          <span>Category</span>
+          <select>
+            <option>All</option>
+            <option>Watches</option>
+            <option>Bags</option>
+            <option>Jewelry</option>
+            <option>Wallets</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Sort</span>
+          <select>
+            <option>Featured</option>
+            <option>Price: Low to High</option>
+            <option>Price: High to Low</option>
+          </select>
+        </label>
+
+        <button class="primary" type="button">Apply</button>
+      </form>
+    </section>
+
+    <section id="gallery" class="section-head">
+      <h3>Featured Items</h3>
+      <p class="muted">Cards are aligned with Grid; inner elements use Flexbox.</p>
+    </section>
+
+    <section class="grid" aria-label="Product gallery">
+      <!-- Product 1 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80"
+            alt="Minimal wristwatch on a white background"
+            loading="lazy"
+          />
+          <span class="badge">New</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Aurora Minimal Watch</h4>
+          <p class="desc">Clean dial, lightweight strap, everyday comfort with a modern finish.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹1,499</span>
+              <span class="tag">Free delivery</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Product 2 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=1200&q=80"
+            alt="Leather handbag on a wooden table"
+            loading="lazy"
+          />
+          <span class="badge hot">Hot</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Sienna Crossbody Bag</h4>
+          <p class="desc">Compact organizer with a soft strap and a roomy main compartment.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹2,299</span>
+              <span class="tag">Best seller</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Product 3 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80"
+            alt="Gold ring on a dark surface"
+            loading="lazy"
+          />
+          <span class="badge">-15%</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Nova Stack Ring</h4>
+          <p class="desc">Minimal ring designed to layer well—subtle shine, easy to style.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹899</span>
+              <span class="tag">Limited</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Product 4 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1585386959984-a41552231693?auto=format&fit=crop&w=1200&q=80"
+            alt="Wallet on a desk with accessories"
+            loading="lazy"
+          />
+          <span class="badge">Classic</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Atlas Slim Wallet</h4>
+          <p class="desc">A slim profile with smart slots—carry essentials without bulk.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹749</span>
+              <span class="tag">RFID-ready</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Product 5 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=1200&q=80"
+            alt="Premium wristwatch close-up"
+            loading="lazy"
+          />
+          <span class="badge hot">Hot</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Midnight Steel Watch</h4>
+          <p class="desc">Bold metal strap with a deep-tone dial for a sharper, premium look.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹3,499</span>
+              <span class="tag">2-year warranty</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Product 6 -->
+      <article class="card">
+        <div class="media">
+          <img
+            src="https://images.unsplash.com/photo-1520975958225-3f61d5d97f68?auto=format&fit=crop&w=1200&q=80"
+            alt="Bracelet jewelry on a neutral background"
+            loading="lazy"
+          />
+          <span class="badge">Gift</span>
+        </div>
+
+        <div class="content">
+          <h4 class="name">Luna Charm Bracelet</h4>
+          <p class="desc">Comfort-fit chain with a minimal charm—perfect as a small gift.</p>
+
+          <div class="meta">
+            <div class="price-row">
+              <span class="price">₹649</span>
+              <span class="tag">Gift wrap</span>
+            </div>
+
+            <button class="cta" type="button">Add to cart</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="contact" class="footer-note">
+      <p class="muted">
+        Contact: <a href="mailto:hello@luma-accessories.example">hello@luma-accessories.example</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <small>© 2025 Luma Accessories</small>
+      <small class="muted">Responsive with Grid + Flexbox</small>
+    </div>
+  </footer>
+</body>
+</html>

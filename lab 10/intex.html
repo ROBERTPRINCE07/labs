@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskDash | Storage + Fetch + Errors</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">TD</span>
+        <div>
+          <h1>TaskDash</h1>
+          <p class="muted">Local storage + Fetch + Error handling</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="themeBtn" class="btn ghost" type="button" aria-pressed="false">Toggle theme</button>
+        <button id="seedBtn" class="btn" type="button">Fetch sample tasks</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Add task</h2>
+        <p class="muted">Tasks and preferences persist using localStorage.</p>
+      </div>
+
+      <form id="taskForm" class="form" autocomplete="off">
+        <label class="field">
+          <span class="label">Title</span>
+          <input id="title" type="text" placeholder="e.g., Finish Experiment 10" required />
+        </label>
+
+        <label class="field">
+          <span class="label">Priority</span>
+          <select id="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+
+        <label class="field span-2">
+          <span class="label">Notes</span>
+          <textarea id="notes" rows="3" placeholder="Optional details..."></textarea>
+        </label>
+
+        <div class="span-2 form__row">
+          <label class="check">
+            <input id="pinHigh" type="checkbox" />
+            <span class="box" aria-hidden="true"></span>
+            Pin “High priority” tasks at the top (preference)
+          </label>
+
+          <button class="btn primary" type="submit">Add</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head row">
+        <div>
+          <h2>Tasks</h2>
+          <p id="count" class="muted">0 tasks</p>
+        </div>
+
+        <div class="filters" aria-label="Filters">
+          <input id="search" class="search" type="search" placeholder="Search tasks..." />
+          <select id="filter">
+            <option value="all" selected>All</option>
+            <option value="open">Open</option>
+            <option value="done">Completed</option>
+          </select>
+          <button id="clearBtn" class="btn ghost" type="button">Clear all</button>
+        </div>
+      </div>
+
+      <div id="msg" class="msg hidden" role="status" aria-live="polite"></div>
+      <ul id="list" class="list" aria-label="Task list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <small>© 2025 TaskDash</small>
+      <small class="muted">Demo app (no backend)</small>
+    </div>
+  </footer>
+
+  <script>
+    // ---- Storage keys (localStorage stores strings; use JSON.stringify/parse) [web:192]
+    const K_TASKS = "taskdash.tasks.v1";
+    const K_PREFS = "taskdash.prefs.v1";
+
+    // ---- DOM
+    const root = document.documentElement;
+
+    const taskForm = document.getElementById("taskForm");
+    const titleEl = document.getElementById("title");
+    const priorityEl = document.getElementById("priority");
+    const notesEl = document.getElementById("notes");
+
+    const pinHighEl = document.getElementById("pinHigh");
+    const themeBtn = document.getElementById("themeBtn");
+    const seedBtn = document.getElementById("seedBtn");
+
+    const searchEl = document.getElementById("search");
+    const filterEl = document.getElementById("filter");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const listEl = document.getElementById("list");
+    const countEl = document.getElementById("count");
+    const msgEl = document.getElementById("msg");
+
+    // ---- State
+    let tasks = [];
+    let prefs = {
+      theme: "dark",
+      pinHigh: false
+    };
+
+    // ---- Helpers
+    function uid() {
+      return "t_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+    }
+
+    function showMsg(text, kind = "info") {
+      msgEl.textContent = text;
+      msgEl.dataset.kind = kind;
+      msgEl.classList.remove("hidden");
+      window.clearTimeout(showMsg._t);
+      showMsg._t = window.setTimeout(() => msgEl.classList.add("hidden"), 2800);
+    }
+
+    function saveAll() {
+      localStorage.setItem(K_TASKS, JSON.stringify(tasks));
+      localStorage.setItem(K_PREFS, JSON.stringify(prefs));
+    }
+
+    function loadAll() {
+      try {
+        tasks = JSON.parse(localStorage.getItem(K_TASKS) || "[]");
+      } catch {
+        tasks = [];
+      }
+
+      try {
+        prefs = JSON.parse(localStorage.getItem(K_PREFS) || JSON.stringify(prefs));
+      } catch {
+        // keep defaults
+      }
+
+      root.setAttribute("data-theme", prefs.theme || "dark");
+      themeBtn.setAttribute("aria-pressed", (prefs.theme === "light") ? "true" : "false");
+      pinHighEl.checked = !!prefs.pinHigh;
+    }
+
+    function taskMatches(task, term, filter) {
+      const t = term.toLowerCase();
+      const textOk =
+        task.title.toLowerCase().includes(t) ||
+        task.notes.toLowerCase().includes(t);
+
+      const filterOk =
+        filter === "all" ? true :
+        filter === "open" ? !task.done :
+        task.done;
+
+      return textOk && filterOk;
+    }
+
+    function sortedView(list) {
+      // Optional preference: pin high-priority tasks
+      if (!prefs.pinHigh) return list;
+
+      const rank = { high: 0, medium: 1, low: 2 };
+      return list.slice().sort((a, b) => {
+        const ra = rank[a.priority] ?? 9;
+        const rb = rank[b.priority] ?? 9;
+        if (ra !== rb) return ra - rb;
+        return Number(a.done) - Number(b.done);
+      });
+    }
+
+    function render() {
+      const term = searchEl.value.trim();
+      const f = filterEl.value;
+
+      const view = sortedView(tasks.filter(t => taskMatches(t, term, f)));
+
+      listEl.innerHTML = "";
+      view.forEach(task => {
+        const li = document.createElement("li");
+        li.className = `item ${task.done ? "is-done" : ""}`;
+        li.dataset.id = task.id;
+
+        li.innerHTML = `
+          <label class="tick">
+            <input type="checkbox" ${task.done ? "checked" : ""} data-action="toggle">
+            <span class="box" aria-hidden="true"></span>
+          </label>
+
+          <div class="meta">
+            <div class="topline">
+              <span class="pri pri--${task.priority}">${task.priority.toUpperCase()}</span>
+              <strong class="title">${escapeHtml(task.title)}</strong>
+            </div>
+            <p class="notes muted">${escapeHtml(task.notes || "—")}</p>
+          </div>
+
+          <div class="item-actions">
+            <button class="btn ghost sm" data-action="edit">Edit</button>
+            <button class="btn danger sm" data-action="delete">Delete</button>
+          </div>
+        `;
+
+        listEl.appendChild(li);
+      });
+
+      countEl.textContent = `${tasks.length} task(s) total • ${view.length} shown`;
+      saveAll();
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    // ---- CRUD
+    function addTask({ title, priority, notes }) {
+      tasks.unshift({
+        id: uid(),
+        title,
+        priority,
+        notes,
+        done: false,
+        createdAt: Date.now()
+      });
+      showMsg("Task added.", "success");
+      render();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      showMsg("Task deleted.", "warning");
+      render();
+    }
+
+    function toggleTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      showMsg(t.done ? "Marked as completed." : "Marked as open.", "info");
+      render();
+    }
+
+    function editTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+
+      const newTitle = prompt("Edit title:", t.title);
+      if (newTitle === null) return;
+
+      const newNotes = prompt("Edit notes:", t.notes);
+      if (newNotes === null) return;
+
+      t.title = newTitle.trim() || t.title;
+      t.notes = newNotes.trim();
+      showMsg("Task updated.", "success");
+      render();
+    }
+
+    // ---- Fetch sample tasks (third-party) + try/catch error handling [web:150]
+    async function fetchSampleTasks() {
+      setBusy(true, "Fetching sample tasks…");
+
+      try {
+        const res = await fetch("https://jsonplaceholder.typicode.com/todos?_limit=6");
+        if (!res.ok) throw new Error("Request failed: " + res.status);
+
+        const data = await res.json();
+
+        const incoming = data.map((x) => ({
+          id: uid(),
+          title: x.title,
+          notes: "Imported from API (demo).",
+          priority: Math.random() > 0.65 ? "high" : (Math.random() > 0.5 ? "medium" : "low"),
+          done: !!x.completed,
+          createdAt: Date.now()
+        }));
+
+        // Merge without wiping user tasks
+        tasks = incoming.concat(tasks);
+        showMsg("Sample tasks loaded.", "success");
+        render();
+      } catch (err) {
+        showMsg("Could not load sample tasks. Check internet and retry.", "error");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setBusy(isBusy, text = "") {
+      seedBtn.disabled = isBusy;
+      seedBtn.textContent = isBusy ? "Loading…" : "Fetch sample tasks";
+      if (isBusy) showMsg(text, "info");
+    }
+
+    // ---- Events
+    taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      addTask({
+        title: titleEl.value.trim(),
+        priority: priorityEl.value,
+        notes: notesEl.value.trim()
+      });
+      taskForm.reset();
+      // restore preference checkbox state after reset
+      pinHighEl.checked = !!prefs.pinHigh;
+      titleEl.focus();
+    });
+
+    pinHighEl.addEventListener("change", () => {
+      prefs.pinHigh = pinHighEl.checked;
+      showMsg("Preference saved.", "info");
+      render();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const next = (root.getAttribute("data-theme") === "dark") ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      prefs.theme = next;
+      themeBtn.setAttribute("aria-pressed", next === "light" ? "true" : "false");
+      saveAll();
+      showMsg("Theme saved.", "info");
+    });
+
+    seedBtn.addEventListener("click", fetchSampleTasks);
+
+    searchEl.addEventListener("input", render);
+    filterEl.addEventListener("change", render);
+
+    clearBtn.addEventListener("click", () => {
+      const ok = confirm("Clear ALL tasks?");
+      if (!ok) return;
+      tasks = [];
+      showMsg("All tasks cleared.", "warning");
+      render();
+    });
+
+    listEl.addEventListener("click", (e) => {
+      const actionBtn = e.target.closest("[data-action]");
+      if (!actionBtn) return;
+
+      const li = e.target.closest(".item");
+      const id = li?.dataset.id;
+      if (!id) return;
+
+      const action = actionBtn.dataset.action;
+      if (action === "delete") deleteTask(id);
+      if (action === "edit") editTask(id);
+      if (action === "toggle") toggleTask(id);
+    });
+
+    // ---- Init
+    loadAll();
+    render();
+  </script>
+</body>
+</html>

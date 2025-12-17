@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LunaCart | E-Commerce Cart</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="#" aria-label="LunaCart home">
+        <span class="brand__mark" aria-hidden="true">LC</span>
+        <span class="brand__text">
+          <span class="brand__name">LunaCart</span>
+          <span class="brand__tag">Themed cart + storage</span>
+        </span>
+      </a>
+
+      <div class="topbar__actions">
+        <button id="themeBtn" class="btn ghost" type="button" aria-pressed="false">Toggle theme</button>
+        <button id="clearBtn" class="btn danger" type="button">Clear cart</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- Product gallery -->
+    <section class="panel">
+      <div class="panel__head">
+        <h1>Products</h1>
+        <p class="muted">Click “Add” to store items in your cart (saved in localStorage).</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="field">
+          <span class="label">Search</span>
+          <input id="q" type="search" placeholder="Search products..." />
+        </div>
+
+        <div class="field">
+          <span class="label">Category</span>
+          <select id="cat">
+            <option value="all" selected>All</option>
+            <option value="Accessory">Accessory</option>
+            <option value="Gadget">Gadget</option>
+            <option value="Bundle">Bundle</option>
+          </select>
+        </div>
+
+        <button id="sortBtn" class="btn soft" type="button">Sort by price</button>
+      </div>
+
+      <div id="products" class="grid" aria-label="Product list">
+        <!-- injected -->
+      </div>
+    </section>
+
+    <!-- Cart -->
+    <aside class="panel cart" aria-label="Shopping cart">
+      <div class="panel__head">
+        <h2>Your cart</h2>
+        <p id="cartMeta" class="muted">0 items</p>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <div id="cartList" class="cart__list">
+        <!-- injected -->
+      </div>
+
+      <div class="cart__summary">
+        <div class="sumrow">
+          <span class="muted">Subtotal</span>
+          <strong id="subtotal">₹0</strong>
+        </div>
+        <div class="sumrow">
+          <span class="muted">Shipping</span>
+          <strong id="ship">₹0</strong>
+        </div>
+        <div class="sumrow total">
+          <span>Total</span>
+          <strong id="total">₹0</strong>
+        </div>
+
+        <button id="checkoutBtn" class="btn primary full" type="button">Checkout (demo)</button>
+        <p class="muted small">Preferences + cart persist after refresh.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <small>© 2025 LunaCart</small>
+      <small class="muted">OOP + theming + storage</small>
+    </div>
+  </footer>
+
+  <script>
+    // -------------------- Storage keys --------------------
+    const K_CART = "lunacart.cart.v1";
+    const K_PREF = "lunacart.pref.v1";
+
+    // -------------------- OOP Model (inheritance) --------------------
+    // extends creates a child class; super() calls the parent constructor. [web:167][web:158]
+    class Product {
+      constructor({ id, name, category, price, image, desc, tags = [] }) {
+        this.id = id;
+        this.name = name;
+        this.category = category;
+        this.price = price;
+        this.image = image;
+        this.desc = desc;
+        this.tags = tags;
+      }
+      type() { return "Product"; }
+      finalPrice() { return this.price; }
+      badge() { return this.category; }
+      priceNote() { return "Standard"; }
+    }
+
+    class Gadget extends Product {
+      constructor(data) {
+        super(data);
+        this.warrantyMonths = data.warrantyMonths ?? 12;
+        this.discount = data.discount ?? 0;
+      }
+      type() { return "Gadget"; }
+      finalPrice() {
+        const cut = Math.round(this.price * (this.discount / 100));
+        return this.price - cut;
+      }
+      badge() { return `${this.category} • -${this.discount}%`; }
+      priceNote() { return `${this.warrantyMonths} mo warranty`; }
+    }
+
+    class Bundle extends Product {
+      constructor(data) {
+        super(data);
+        this.items = data.items ?? [];
+        this.bundleOff = data.bundleOff ?? 10;
+      }
+      type() { return "Bundle"; }
+      finalPrice() {
+        const cut = Math.round(this.price * (this.bundleOff / 100));
+        return this.price - cut;
+      }
+      badge() { return `Bundle • Save ${this.bundleOff}%`; }
+      priceNote() { return `${this.items.length} items`; }
+    }
+
+    class CartItem {
+      constructor(product, qty = 1) {
+        this.productId = product.id;
+        this.qty = qty;
+      }
+    }
+
+    class Cart {
+      constructor() {
+        this.items = []; // CartItem[]
+      }
+
+      add(product, qty = 1) {
+        const found = this.items.find(i => i.productId === product.id);
+        if (found) found.qty += qty;
+        else this.items.push(new CartItem(product, qty));
+      }
+
+      remove(productId) {
+        this.items = this.items.filter(i => i.productId !== productId);
+      }
+
+      setQty(productId, qty) {
+        const it = this.items.find(i => i.productId === productId);
+        if (!it) return;
+        it.qty = Math.max(1, qty);
+      }
+
+      count() {
+        return this.items.reduce((sum, i) => sum + i.qty, 0);
+      }
+
+      clear() {
+        this.items = [];
+      }
+    }
+
+    // -------------------- Data --------------------
+    const products = [
+      new Product({
+        id: "p1",
+        name: "Orbit Keychain",
+        category: "Accessory",
+        price: 149,
+        desc: "Minimal keychain with a sturdy ring and matte finish.",
+        image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1200&q=80",
+        tags: ["Minimal", "Everyday"]
+      }),
+      new Product({
+        id: "p2",
+        name: "Canvas Sling Pouch",
+        category: "Accessory",
+        price: 399,
+        desc: "Quick-carry pouch for cards, coins, or earbuds.",
+        image: "https://images.unsplash.com/photo-1520975958225-3f61d5d97f68?auto=format&fit=crop&w=1200&q=80",
+        tags: ["Travel", "Compact"]
+      }),
+      new Gadget({
+        id: "p3",
+        name: "Glow Desk Lamp",
+        category: "Gadget",
+        price: 899,
+        discount: 10,
+        warrantyMonths: 12,
+        desc: "Warm/cool modes with a clean desk-friendly design.",
+        image: "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80",
+        tags: ["LED", "Work"]
+      }),
+      new Gadget({
+        id: "p4",
+        name: "Pulse Mini Speaker",
+        category: "Gadget",
+        price: 1299,
+        discount: 15,
+        warrantyMonths: 18,
+        desc: "Pocket-size speaker with clear vocals and punchy bass.",
+        image: "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=1200&q=80",
+        tags: ["Bluetooth", "Audio"]
+      }),
+      new Bundle({
+        id: "p5",
+        name: "Starter Desk Bundle",
+        category: "Bundle",
+        price: 1799,
+        bundleOff: 12,
+        items: ["Glow Desk Lamp", "Orbit Keychain", "Cable clips x6"],
+        desc: "A simple combo to upgrade your desk setup fast.",
+        image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+        tags: ["Value", "Bundle"]
+      })
+    ];
+
+    // -------------------- DOM --------------------
+    const root = document.documentElement;
+
+    const productsEl = document.getElementById("products");
+    const cartListEl = document.getElementById("cartList");
+    const cartMetaEl = document.getElementById("cartMeta");
+
+    const subtotalEl = document.getElementById("subtotal");
+    const shipEl = document.getElementById("ship");
+    const totalEl = document.getElementById("total");
+
+    const qEl = document.getElementById("q");
+    const catEl = document.getElementById("cat");
+    const sortBtn = document.getElementById("sortBtn");
+
+    const themeBtn = document.getElementById("themeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+
+    const toastEl = document.getElementById("toast");
+
+    // -------------------- Preferences + Persistence --------------------
+    const pref = { theme: "dark" };
+    const cart = new Cart();
+    let sortAsc = true;
+
+    function save() {
+      // localStorage stores strings; stringify objects/arrays [web:192]
+      localStorage.setItem(K_PREF, JSON.stringify(pref));
+      localStorage.setItem(K_CART, JSON.stringify(cart.items));
+    }
+
+    function load() {
+      try {
+        const savedPref = JSON.parse(localStorage.getItem(K_PREF) || "null");
+        if (savedPref?.theme) pref.theme = savedPref.theme;
+      } catch {}
+
+      try {
+        const savedItems = JSON.parse(localStorage.getItem(K_CART) || "[]");
+        if (Array.isArray(savedItems)) cart.items = savedItems;
+      } catch {
+        cart.items = [];
+      }
+
+      root.setAttribute("data-theme", pref.theme);
+      themeBtn.setAttribute("aria-pressed", pref.theme === "light" ? "true" : "false");
+    }
+
+    // -------------------- UI helpers --------------------
+    function money(n) {
+      return "₹" + Number(n).toLocaleString("en-IN");
+    }
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      toastEl.classList.remove("pop");
+      void toastEl.offsetWidth;
+      toastEl.classList.add("pop");
+
+      window.clearTimeout(toast._t);
+      toast._t = setTimeout(() => toastEl.classList.add("hidden"), 2200);
+    }
+
+    function productCard(p) {
+      const tags = p.tags.map(t => `<span class="chip">${t}</span>`).join("");
+      const extra =
+        p.type() === "Bundle"
+          ? `<ul class="mini-list">${p.items.map(x => `<li>${x}</li>`).join("")}</ul>`
+          : `<p class="muted small">${p.priceNote()}</p>`;
+
+      return `
+        <article class="card" data-id="${p.id}">
+          <div class="card__media">
+            <img src="${p.image}" alt="${p.name}" loading="lazy" />
+            <span class="badge">${p.badge()}</span>
+          </div>
+
+          <div class="card__body">
+            <div class="card__top">
+              <h3 class="card__title">${p.name}</h3>
+              <span class="price">${money(p.finalPrice())}</span>
+            </div>
+
+            <p class="card__desc">${p.desc}</p>
+            ${extra}
+
+            <div class="chips">${tags}</div>
+
+            <div class="card__actions">
+              <button class="btn ghost sm" data-action="info">Info</button>
+              <button class="btn primary sm" data-action="add">Add</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderProducts() {
+      const term = qEl.value.trim().toLowerCase();
+      const cat = catEl.value;
+
+      let list = products.filter(p => {
+        const matchText =
+          p.name.toLowerCase().includes(term) ||
+          p.desc.toLowerCase().includes(term);
+        const matchCat = (cat === "all") ? true : p.type() === cat;
+        return matchText && matchCat;
+      });
+
+      list.sort((a, b) => (a.finalPrice() - b.finalPrice()) * (sortAsc ? 1 : -1));
+      productsEl.innerHTML = list.map(productCard).join("");
+    }
+
+    function computeTotals() {
+      const subtotal = cart.items.reduce((sum, it) => {
+        const p = products.find(x => x.id === it.productId);
+        if (!p) return sum;
+        return sum + p.finalPrice() * it.qty;
+      }, 0);
+
+      const shipping = subtotal > 999 ? 0 : (subtotal === 0 ? 0 : 59);
+      const total = subtotal + shipping;
+
+      subtotalEl.textContent = money(subtotal);
+      shipEl.textContent = money(shipping);
+      totalEl.textContent = money(total);
+    }
+
+    function renderCart() {
+      if (cart.items.length === 0) {
+        cartListEl.innerHTML = `
+          <div class="empty">
+            <p class="empty__title">Cart is empty</p>
+            <p class="muted">Add products from the left panel.</p>
+          </div>
+        `;
+        cartMetaEl.textContent = "0 items";
+        computeTotals();
+        save();
+        return;
+      }
+
+      const html = cart.items.map(it => {
+        const p = products.find(x => x.id === it.productId);
+        if (!p) return "";
+
+        return `
+          <div class="rowitem" data-id="${p.id}">
+            <img class="thumb" src="${p.image}" alt="${p.name}" />
+            <div class="rowitem__meta">
+              <div class="rowitem__top">
+                <strong class="rowitem__name">${p.name}</strong>
+                <span class="rowitem__price">${money(p.finalPrice())}</span>
+              </div>
+              <p class="muted small">${p.badge()}</p>
+
+              <div class="rowitem__controls">
+                <button class="qtybtn" data-action="dec" aria-label="Decrease quantity">−</button>
+                <input class="qty" type="number" min="1" value="${it.qty}" data-action="qty" />
+                <button class="qtybtn" data-action="inc" aria-label="Increase quantity">+</button>
+
+                <button class="btn danger sm" data-action="remove">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      cartListEl.innerHTML = html;
+      cartMetaEl.textContent = `${cart.count()} item(s)`;
+      computeTotals();
+      save();
+    }
+
+    // -------------------- Events --------------------
+    productsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const card = e.target.closest(".card");
+      const id = card?.dataset.id;
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+
+      const action = btn.dataset.action;
+
+      if (action === "add") {
+        cart.add(p, 1);
+        toast(`Added: ${p.name}`);
+        renderCart();
+      }
+
+      if (action === "info") {
+        toast(`${p.name} • ${p.priceNote()}`);
+      }
+    });
+
+    cartListEl.addEventListener("click", (e) => {
+      const el = e.target;
+      const row = el.closest(".rowitem");
+      const id = row?.dataset.id;
+      if (!id) return;
+
+      const action = el.dataset.action;
+      if (!action) return;
+
+      const item = cart.items.find(x => x.productId === id);
+      if (!item) return;
+
+      if (action === "remove") {
+        cart.remove(id);
+        toast("Removed item");
+        renderCart();
+      }
+
+      if (action === "inc") {
+        cart.setQty(id, item.qty + 1);
+        renderCart();
+      }
+
+      if (action === "dec") {
+        cart.setQty(id, item.qty - 1);
+        renderCart();
+      }
+    });
+
+    cartListEl.addEventListener("input", (e) => {
+      const input = e.target.closest("input.qty");
+      if (!input) return;
+
+      const row = input.closest(".rowitem");
+      const id = row?.dataset.id;
+      if (!id) return;
+
+      const next = Number(input.value);
+      if (!Number.isFinite(next) || next < 1) return;
+
+      cart.setQty(id, next);
+      renderCart();
+    });
+
+    qEl.addEventListener("input", renderProducts);
+    catEl.addEventListener("change", renderProducts);
+
+    sortBtn.addEventListener("click", () => {
+      sortAsc = !sortAsc;
+      renderProducts();
+      toast(sortAsc ? "Sorted: low → high" : "Sorted: high → low");
+    });
+
+    themeBtn.addEventListener("click", () => {
+      pref.theme = (pref.theme === "dark") ? "light" : "dark";
+      root.setAttribute("data-theme", pref.theme);
+      themeBtn.setAttribute("aria-pressed", pref.theme === "light" ? "true" : "false");
+      save();
+      toast("Theme saved");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      const ok = confirm("Clear the cart?");
+      if (!ok) return;
+      cart.clear();
+      toast("Cart cleared");
+      renderCart();
+    });
+
+    checkoutBtn.addEventListener("click", () => {
+      toast("Checkout (demo only)");
+    });
+
+    // storage event: update if another tab changes localStorage [web:199]
+    window.addEventListener("storage", (e) => {
+      if (e.key === K_CART || e.key === K_PREF) {
+        load();
+        renderProducts();
+        renderCart();
+        toast("Synced from another tab");
+      }
+    });
+
+    // -------------------- Init --------------------
+    load();
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>

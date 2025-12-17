@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripSpark | Async Travel Loader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">TS</span>
+        <div>
+          <h1>TripSpark</h1>
+          <p class="muted">Async API calls + layout adjustments with calc()</p>
+        </div>
+      </div>
+
+      <form id="searchForm" class="search" autocomplete="off" aria-label="Search destinations">
+        <label class="sr-only" for="q">Search</label>
+        <input id="q" type="text" placeholder="Search: beach, city, mountain..." />
+        <button class="btn" type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="toolbar" aria-label="Controls">
+      <div class="filters">
+        <label class="field">
+          <span class="label">Region</span>
+          <select id="region">
+            <option value="all" selected>All</option>
+            <option value="Asia">Asia</option>
+            <option value="Europe">Europe</option>
+            <option value="Americas">Americas</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="label">Sort</span>
+          <select id="sort">
+            <option value="score-desc" selected>Popularity (high → low)</option>
+            <option value="score-asc">Popularity (low → high)</option>
+            <option value="cost-asc">Budget (low → high)</option>
+            <option value="cost-desc">Budget (high → low)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="status">
+        <span id="statusText" class="pill">Ready</span>
+        <button id="reloadBtn" class="btn ghost" type="button">Reload</button>
+      </div>
+    </section>
+
+    <section class="layout" aria-label="Results area">
+      <aside class="side card">
+        <h2>Trip tips</h2>
+        <ul class="muted">
+          <li>Use search + filters to refine results.</li>
+          <li>Click “Details” to load extra data (Promise chain).</li>
+          <li>Cards use calc() for consistent height.</li>
+        </ul>
+      </aside>
+
+      <section class="content">
+        <div id="errorBox" class="error hidden" role="alert"></div>
+
+        <div id="skeleton" class="skeleton hidden" aria-label="Loading">
+          <div class="sk"></div><div class="sk"></div><div class="sk"></div>
+          <div class="sk"></div><div class="sk"></div><div class="sk"></div>
+        </div>
+
+        <div id="grid" class="grid" aria-label="Destinations list"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="dlg" class="dlg">
+    <form method="dialog" class="dlg__panel">
+      <div class="dlg__head">
+        <h3 id="dlgTitle">Details</h3>
+        <button class="btn ghost" value="cancel" aria-label="Close">Close</button>
+      </div>
+      <div id="dlgBody" class="dlg__body muted"></div>
+      <div class="dlg__foot">
+        <button class="btn" value="ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // ----- Demo "API endpoints" (data: URLs so fetch() still works locally) -----
+    // This keeps the experiment runnable without needing a real server.
+    const DESTINATIONS_URL = makeDataUrl({
+      destinations: [
+        { id: "d1", name: "Goa", region: "Asia", theme: "Beach", cost: 3, score: 92, days: 4 },
+        { id: "d2", name: "Jaipur", region: "Asia", theme: "City", cost: 2, score: 86, days: 3 },
+        { id: "d3", name: "Paris", region: "Europe", theme: "City", cost: 5, score: 95, days: 4 },
+        { id: "d4", name: "Interlaken", region: "Europe", theme: "Mountain", cost: 4, score: 88, days: 5 },
+        { id: "d5", name: "New York", region: "Americas", theme: "City", cost: 5, score: 90, days: 4 },
+        { id: "d6", name: "Cusco", region: "Americas", theme: "Mountain", cost: 3, score: 84, days: 6 }
+      ]
+    });
+
+    const WEATHER_URL = makeDataUrl({
+      weatherById: {
+        d1: { status: "Sunny", tempC: 31 },
+        d2: { status: "Clear", tempC: 28 },
+        d3: { status: "Cloudy", tempC: 12 },
+        d4: { status: "Cold", tempC: 4 },
+        d5: { status: "Windy", tempC: 9 },
+        d6: { status: "Mild", tempC: 16 }
+      }
+    });
+
+    function makeDataUrl(obj) {
+      return "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(obj));
+    }
+
+    // ----- DOM -----
+    const grid = document.getElementById("grid");
+    const skeleton = document.getElementById("skeleton");
+    const statusText = document.getElementById("statusText");
+    const errorBox = document.getElementById("errorBox");
+
+    const q = document.getElementById("q");
+    const region = document.getElementById("region");
+    const sort = document.getElementById("sort");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const searchForm = document.getElementById("searchForm");
+
+    const dlg = document.getElementById("dlg");
+    const dlgTitle = document.getElementById("dlgTitle");
+    const dlgBody = document.getElementById("dlgBody");
+
+    let all = [];
+
+    // ----- UI helpers -----
+    function setStatus(text, kind = "ready") {
+      statusText.textContent = text;
+      statusText.dataset.kind = kind;
+    }
+
+    function showSkeleton(show) {
+      skeleton.classList.toggle("hidden", !show);
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBox.classList.add("hidden");
+      errorBox.textContent = "";
+    }
+
+    function costLabel(cost) {
+      if (cost <= 2) return "Budget";
+      if (cost <= 4) return "Mid";
+      return "Premium";
+    }
+
+    function buildCard(dest) {
+      const el = document.createElement("article");
+      el.className = "card trip";
+      el.innerHTML = `
+        <div class="trip__top">
+          <div>
+            <h3 class="trip__title">${dest.name}</h3>
+            <p class="trip__meta muted">${dest.region} • ${dest.theme} • ${dest.days} days</p>
+          </div>
+          <span class="tag">${costLabel(dest.cost)}</span>
+        </div>
+
+        <div class="trip__bar">
+          <span class="muted">Popularity</span>
+          <span class="score">${dest.score}</span>
+        </div>
+
+        <div class="trip__actions">
+          <button class="btn ghost" data-action="details" data-id="${dest.id}">Details</button>
+          <button class="btn" data-action="save" data-id="${dest.id}">Save</button>
+        </div>
+      `;
+      return el;
+    }
+
+    function render(list) {
+      grid.innerHTML = "";
+      list.forEach(d => grid.appendChild(buildCard(d)));
+      setStatus(`${list.length} destination(s)`, "ready");
+    }
+
+    function applyFilters() {
+      const term = q.value.trim().toLowerCase();
+      const reg = region.value;
+      const key = sort.value;
+
+      let list = all.filter(d => {
+        const matchesText =
+          d.name.toLowerCase().includes(term) ||
+          d.theme.toLowerCase().includes(term);
+        const matchesRegion = reg === "all" ? true : d.region === reg;
+        return matchesText && matchesRegion;
+      });
+
+      const sorters = {
+        "score-desc": (a,b) => b.score - a.score,
+        "score-asc": (a,b) => a.score - b.score,
+        "cost-asc": (a,b) => a.cost - b.cost,
+        "cost-desc": (a,b) => b.cost - a.cost
+      };
+      list.sort(sorters[key]);
+
+      render(list);
+    }
+
+    // ----- Async: API calls with async/await (fetch returns a Promise) [web:150] -----
+    async function loadDestinations() {
+      clearError();
+      showSkeleton(true);
+      setStatus("Loading destinations…", "loading");
+
+      try {
+        const res = await fetch(DESTINATIONS_URL);
+        if (!res.ok) throw new Error("Failed to load destinations");
+        const data = await res.json();
+
+        all = data.destinations;
+        applyFilters();
+      } catch (err) {
+        showError("Could not load destinations. Try Reload.");
+        setStatus("Error", "error");
+      } finally {
+        showSkeleton(false);
+      }
+    }
+
+    // ----- Promise chaining: load related data using then/catch/finally [web:186] -----
+    function loadWeatherFor(id) {
+      setStatus("Loading details…", "loading");
+
+      return fetch(WEATHER_URL)
+        .then(res => {
+          if (!res.ok) throw new Error("Weather fetch failed");
+          return res.json();
+        })
+        .then(data => {
+          const w = data.weatherById[id];
+          if (!w) throw new Error("No weather data found");
+          return w;
+        })
+        .catch(() => ({ status: "Unknown", tempC: "—" }))
+        .finally(() => setStatus("Ready", "ready"));
+    }
+
+    // ----- Events -----
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      applyFilters();
+    });
+
+    q.addEventListener("input", applyFilters);
+    region.addEventListener("change", applyFilters);
+    sort.addEventListener("change", applyFilters);
+    reloadBtn.addEventListener("click", loadDestinations);
+
+    grid.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+
+      if (action === "save") {
+        setStatus("Saved (demo)", "ready");
+        return;
+      }
+
+      if (action === "details") {
+        const dest = all.find(d => d.id === id);
+        if (!dest) return;
+
+        // Combine async/await + Promise chain
+        const weather = await loadWeatherFor(id);
+
+        dlgTitle.textContent = `${dest.name} details`;
+        dlgBody.innerHTML = `
+          <p><strong>Region:</strong> ${dest.region}</p>
+          <p><strong>Theme:</strong> ${dest.theme}</p>
+          <p><strong>Suggested days:</strong> ${dest.days}</p>
+          <p><strong>Budget level:</strong> ${costLabel(dest.cost)}</p>
+          <hr class="sep" />
+          <p><strong>Weather (demo):</strong> ${weather.status}, ${weather.tempC}°C</p>
+        `;
+        dlg.showModal();
+      }
+    });
+
+    loadDestinations();
+  </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Greeting | Mood + Time</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="top">
+    <div class="wrap top__inner">
+      <div>
+        <p class="kicker">Experiment 6</p>
+        <h1>Conditional Greetings</h1>
+      </div>
+      <p id="clock" class="clock" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>Tell us about you</h2>
+      <p class="muted">
+        Enter your name and choose your mood. The greeting changes based on the current time and your inputs.
+      </p>
+
+      <form id="greetForm" class="form" autocomplete="off">
+        <label class="field">
+          <span class="label">Your name</span>
+          <input id="nameInput" type="text" placeholder="e.g., Sana" />
+        </label>
+
+        <label class="field">
+          <span class="label">Your mood</span>
+          <select id="moodSelect">
+            <option value="happy">Happy</option>
+            <option value="calm">Calm</option>
+            <option value="focused">Focused</option>
+            <option value="tired">Tired</option>
+            <option value="stressed">Stressed</option>
+          </select>
+        </label>
+
+        <fieldset class="field span-2">
+          <legend class="label">Extra preference</legend>
+          <label class="check">
+            <input id="prefJoke" type="checkbox" />
+            <span class="box" aria-hidden="true"></span>
+            Add a tiny encouragement line
+          </label>
+        </fieldset>
+
+        <div class="actions span-2">
+          <button class="btn ghost" type="button" id="randomizeBtn">Random mood</button>
+          <button class="btn primary" type="submit" id="greetBtn">Show greeting</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="result" aria-live="polite" aria-atomic="true">
+      <div id="messageCard" class="message message--idle">
+        <div class="message__top">
+          <span id="badge" class="badge">Ready</span>
+          <span id="timeBadge" class="timebadge">—</span>
+        </div>
+
+        <h3 id="headline">Type your name to begin</h3>
+        <p id="subline" class="muted">
+          Then click “Show greeting”.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <small>Built with HTML + CSS + JavaScript</small>
+      <small class="muted">Transitions + keyframes, no frameworks</small>
+    </div>
+  </footer>
+
+  <script>
+    const clockEl = document.getElementById("clock");
+    const form = document.getElementById("greetForm");
+
+    const nameInput = document.getElementById("nameInput");
+    const moodSelect = document.getElementById("moodSelect");
+    const prefJoke = document.getElementById("prefJoke");
+
+    const randomizeBtn = document.getElementById("randomizeBtn");
+
+    const messageCard = document.getElementById("messageCard");
+    const badge = document.getElementById("badge");
+    const timeBadge = document.getElementById("timeBadge");
+    const headline = document.getElementById("headline");
+    const subline = document.getElementById("subline");
+
+    function getTimeOfDay() {
+      const hour = new Date().getHours();
+      if (hour < 12) return "morning";
+      if (hour < 18) return "afternoon";
+      return "evening";
+    }
+
+    function timeGreetingPart(timeOfDay) {
+      if (timeOfDay === "morning") return "Good morning";
+      if (timeOfDay === "afternoon") return "Good afternoon";
+      return "Good evening";
+    }
+
+    function moodLine(mood) {
+      if (mood === "happy") return "Love the energy—keep it going!";
+      if (mood === "calm") return "Steady and calm is a superpower.";
+      if (mood === "focused") return "Laser focus: one small step at a time.";
+      if (mood === "tired") return "Take it easy—small wins still count.";
+      return "Breathe in, breathe out—you’ve got this.";
+    }
+
+    function encouragementLine(timeOfDay) {
+      if (timeOfDay === "morning") return "Start simple: pick one goal for today.";
+      if (timeOfDay === "afternoon") return "Quick reset: water + a short stretch.";
+      return "Wrap up gently—tomorrow is a fresh page.";
+    }
+
+    function setMoodTheme(mood) {
+      // Remove all mood classes then add the current one (classList API) [web:127]
+      messageCard.classList.remove(
+        "mood-happy","mood-calm","mood-focused","mood-tired","mood-stressed",
+        "message--idle"
+      );
+      messageCard.classList.add(`mood-${mood}`);
+    }
+
+    function playEntrance() {
+      // Restart animation by toggling class
+      messageCard.classList.remove("pop");
+      void messageCard.offsetWidth; // reflow (forces restart)
+      messageCard.classList.add("pop");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function buildGreeting(name, mood, wantsExtra) {
+      const timeOfDay = getTimeOfDay();
+      const greet = timeGreetingPart(timeOfDay);
+      const safeName = name && name.trim() ? name.trim() : "Guest";
+
+      const heading = `${greet}, ${safeName}.`;
+      const moodText = moodLine(mood);
+
+      const extra = wantsExtra ? `\n\n${encouragementLine(timeOfDay)}` : "";
+      return { timeOfDay, heading, body: moodText + extra };
+    }
+
+    randomizeBtn.addEventListener("click", () => {
+      const moods = ["happy", "calm", "focused", "tired", "stressed"];
+      const pick = moods[Math.floor(Math.random() * moods.length)];
+      moodSelect.value = pick;
+      nameInput.focus();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const name = nameInput.value;
+      const mood = moodSelect.value;
+      const wantsExtra = prefJoke.checked;
+
+      const out = buildGreeting(name, mood, wantsExtra);
+
+      setMoodTheme(mood);
+
+      // Update badges + text
+      badge.textContent = mood.toUpperCase();
+      timeBadge.textContent = out.timeOfDay.toUpperCase();
+
+      headline.textContent = out.heading;
+      subline.textContent = out.body;
+
+      // Transition state + animation
+      messageCard.classList.add("message--ready");
+      playEntrance();
+    });
+
+    // Live updates: gentle preview while typing (no submit needed)
+    nameInput.addEventListener("input", () => {
+      if (!nameInput.value.trim()) {
+        messageCard.classList.add("message--idle");
+        badge.textContent = "Ready";
+        timeBadge.textContent = "—";
+        headline.textContent = "Type your name to begin";
+        subline.textContent = "Then click “Show greeting”.";
+      }
+    });
+
+    updateClock();
+    setInterval(updateClock, 1000 * 10);
+  </script>
+</body>
+</html>

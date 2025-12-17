@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Showcase | OOP + SCSS</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">PX</span>
+        <div>
+          <h1 class="brand__name">PixelMart</h1>
+          <p class="muted brand__tag">Object-Oriented product display</p>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="Display controls">
+        <button class="btn btn--ghost" id="themeBtn" type="button" aria-pressed="false">Toggle theme</button>
+
+        <select class="select" id="typeFilter" aria-label="Filter product type">
+          <option value="all" selected>All products</option>
+          <option value="Accessory">Accessories</option>
+          <option value="Gadget">Gadgets</option>
+          <option value="Bundle">Bundles</option>
+        </select>
+
+        <button class="btn btn--soft" id="sortBtn" type="button">Sort by price</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h2>Featured products</h2>
+        <p class="muted">
+          Cards are created from product objects. Subclasses override or extend shared behavior.
+        </p>
+      </div>
+
+      <div class="note">
+        <p class="note__title">Tip</p>
+        <p class="muted note__text">Use the theme toggle and filter to see CSS variables + JS rendering in action.</p>
+      </div>
+    </section>
+
+    <section class="grid" id="grid" aria-label="Product list">
+      <!-- Cards injected by JS -->
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <small>© 2025 PixelMart</small>
+      <small class="muted">Theming via CSS custom properties</small>
+    </div>
+  </footer>
+
+  <script>
+    // ---------- OOP model (inheritance) ----------
+    // "extends" creates a subclass; "super()" calls the parent constructor. [web:167][web:158]
+    class Product {
+      constructor({ id, name, category, price, rating, desc, imageUrl, tags = [] }) {
+        this.id = id;
+        this.name = name;
+        this.category = category;
+        this.price = price;
+        this.rating = rating;
+        this.desc = desc;
+        this.imageUrl = imageUrl;
+        this.tags = tags;
+      }
+
+      getType() {
+        return "Product";
+      }
+
+      getBadgeText() {
+        return this.category;
+      }
+
+      finalPrice() {
+        return this.price;
+      }
+
+      toCardHTML() {
+        const stars = "★".repeat(Math.max(1, Math.round(this.rating)));
+        const tagHTML = this.tags.map(t => `<span class="chip">${t}</span>`).join("");
+
+        return `
+          <article class="card" data-type="${this.getType()}" data-id="${this.id}">
+            <div class="card__media">
+              <img src="${this.imageUrl}" alt="${this.name}" loading="lazy" />
+              <span class="badge">${this.getBadgeText()}</span>
+            </div>
+
+            <div class="card__body">
+              <div class="card__top">
+                <h3 class="card__title">${this.name}</h3>
+                <span class="rating" title="Rating">${stars}</span>
+              </div>
+
+              <p class="card__desc">${this.desc}</p>
+
+              <div class="chips">${tagHTML}</div>
+
+              <div class="card__bottom">
+                <div class="price">
+                  <span class="price__now">₹${this.finalPrice().toLocaleString("en-IN")}</span>
+                  <span class="price__meta muted">Base ₹${this.price.toLocaleString("en-IN")}</span>
+                </div>
+
+                <button class="btn btn--primary btn--sm" data-action="buy">Buy</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+    }
+
+    class Accessory extends Product {
+      constructor(data) {
+        super(data);
+        this.material = data.material || "Mixed";
+      }
+
+      getType() {
+        return "Accessory";
+      }
+
+      getBadgeText() {
+        return `${this.category} • ${this.material}`;
+      }
+    }
+
+    class Gadget extends Product {
+      constructor(data) {
+        super(data);
+        this.warrantyMonths = data.warrantyMonths ?? 12;
+        this.discount = data.discount ?? 0; // percent
+      }
+
+      getType() {
+        return "Gadget";
+      }
+
+      finalPrice() {
+        const cut = Math.round(this.price * (this.discount / 100));
+        return this.price - cut;
+      }
+
+      getBadgeText() {
+        return `${this.category} • -${this.discount}%`;
+      }
+    }
+
+    class Bundle extends Product {
+      constructor(data) {
+        super(data);
+        this.items = data.items || [];
+        this.bundleOff = data.bundleOff ?? 10;
+      }
+
+      getType() {
+        return "Bundle";
+      }
+
+      finalPrice() {
+        const cut = Math.round(this.price * (this.bundleOff / 100));
+        return this.price - cut;
+      }
+
+      getBadgeText() {
+        return `Bundle • Save ${this.bundleOff}%`;
+      }
+
+      toCardHTML() {
+        // override: include bundle items list (polymorphism)
+        const base = super.toCardHTML();
+        const itemsHTML = this.items.map(i => `<li>${i}</li>`).join("");
+        return base.replace(
+          `<div class="chips">`,
+          `<div class="bundle">
+             <p class="bundle__title">Includes:</p>
+             <ul class="bundle__list">${itemsHTML}</ul>
+           </div>
+           <div class="chips">`
+        );
+      }
+    }
+
+    // ---------- Data ----------
+    const products = [
+      new Accessory({
+        id: "a1",
+        name: "Orbit Keychain",
+        category: "Accessory",
+        price: 149,
+        rating: 4.2,
+        desc: "Lightweight keychain with a matte finish and durable ring.",
+        imageUrl: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1200&q=80",
+        material: "Metal",
+        tags: ["Everyday", "Minimal"]
+      }),
+      new Accessory({
+        id: "a2",
+        name: "Canvas Sling Pouch",
+        category: "Accessory",
+        price: 399,
+        rating: 4.0,
+        desc: "A compact pouch for quick carry—cards, earbuds, and essentials.",
+        imageUrl: "https://images.unsplash.com/photo-1520975958225-3f61d5d97f68?auto=format&fit=crop&w=1200&q=80",
+        material: "Canvas",
+        tags: ["Travel", "Compact"]
+      }),
+      new Gadget({
+        id: "g1",
+        name: "Pulse Mini Speaker",
+        category: "Gadget",
+        price: 1299,
+        rating: 4.6,
+        desc: "Pocket-size speaker with clear vocals and deep bass.",
+        imageUrl: "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=1200&q=80",
+        warrantyMonths: 18,
+        discount: 15,
+        tags: ["Bluetooth", "18-mo warranty"]
+      }),
+      new Gadget({
+        id: "g2",
+        name: "Glow Desk Lamp",
+        category: "Gadget",
+        price: 899,
+        rating: 4.3,
+        desc: "Warm & cool lighting modes with a clean, modern silhouette.",
+        imageUrl: "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80",
+        warrantyMonths: 12,
+        discount: 10,
+        tags: ["Work", "LED"]
+      }),
+      new Bundle({
+        id: "b1",
+        name: "Starter Desk Bundle",
+        category: "Bundle",
+        price: 1799,
+        rating: 4.4,
+        desc: "A simple combo to upgrade your desk setup fast.",
+        imageUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+        items: ["Glow Desk Lamp", "Orbit Keychain", "Cable clips (x6)"],
+        bundleOff: 12,
+        tags: ["Bundle", "Value"]
+      })
+    ];
+
+    // ---------- UI ----------
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
+    const typeFilter = document.getElementById("typeFilter");
+    const sortBtn = document.getElementById("sortBtn");
+    const grid = document.getElementById("grid");
+
+    let sortAsc = true;
+
+    function render(list) {
+      grid.innerHTML = list.map(p => p.toCardHTML()).join("");
+    }
+
+    function apply() {
+      const t = typeFilter.value;
+      let list = products.slice();
+
+      if (t !== "all") {
+        list = list.filter(p => p.getType() === t);
+      }
+
+      list.sort((a, b) => (a.finalPrice() - b.finalPrice()) * (sortAsc ? 1 : -1));
+      render(list);
+    }
+
+    // Event delegation for Buy buttons
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action='buy']");
+      if (!btn) return;
+      const card = e.target.closest(".card");
+      const id = card?.dataset.id;
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      alert(`Purchased (demo): ${item.name} for ₹${item.finalPrice().toLocaleString("en-IN")}`);
+    });
+
+    // Theme toggle (CSS variables)
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme) {
+      root.setAttribute("data-theme", savedTheme);
+      themeBtn.setAttribute("aria-pressed", savedTheme === "dark" ? "true" : "false");
+    }
+
+    themeBtn.addEventListener("click", () => {
+      const current = root.getAttribute("data-theme") || "light";
+      const next = current === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+      themeBtn.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
+    });
+
+    sortBtn.addEventListener("click", () => {
+      sortAsc = !sortAsc;
+      apply();
+    });
+
+    typeFilter.addEventListener("change", apply);
+
+    apply();
+  </script>
+</body>
+</html>

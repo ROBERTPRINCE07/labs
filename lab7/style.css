@@ -1,0 +1,31 @@
+/* Small custom CSS on top of Bootstrap (layout handled by Bootstrap classes) */
+.search-w{ width: min(320px, 70vw); }
+.genre-w{ width: 160px; }
+
+.book-cover{
+  height: 180px;
+  object-fit: cover;
+}
+
+.book-card{
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Keep modal image neat */
+.modal-cover{
+  width: 92px;
+  height: 124px;
+  object-fit: cover;
+}
+
+/* Make cards feel clickable without animation */
+.book-card:hover{
+  border-color: rgba(13,110,253,0.25);
+}
+
+/* Responsive tweaks */
+@media (max-width: 576px){
+  .genre-w{ width: 100%; }
+  .search-w{ width: 100%; }
+}

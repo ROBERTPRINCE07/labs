@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Center | Event Registration</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="page-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">CC</span>
+        <div>
+          <h1>Community Center</h1>
+          <p class="muted">Event registration form</p>
+        </div>
+      </div>
+
+      <a class="help-link" href="#form">Go to form</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel intro" aria-labelledby="intro-title">
+      <h2 id="intro-title">Winter Workshop Day</h2>
+      <p class="muted">
+        Register to reserve your spot. Fields marked with <span aria-hidden="true">*</span> are required.
+      </p>
+
+      <ul class="info">
+        <li><strong>Date:</strong> Saturday (10:00 AM – 3:00 PM)</li>
+        <li><strong>Venue:</strong> Main Hall, Community Center</li>
+        <li><strong>Includes:</strong> Materials + refreshments</li>
+      </ul>
+    </section>
+
+    <section class="panel form-panel">
+      <form id="form" class="reg-form" action="#" method="post" aria-labelledby="form-title">
+        <div class="form-head">
+          <h3 id="form-title">Registration</h3>
+          <p class="muted">Please review details before submitting.</p>
+        </div>
+
+        <div class="grid">
+          <label class="field">
+            <span class="label">Full name <span class="req" aria-hidden="true">*</span></span>
+            <input type="text" name="fullname" placeholder="e.g., Aditi Sharma" required />
+            <small class="hint">As it should appear on the badge.</small>
+          </label>
+
+          <label class="field">
+            <span class="label">Email <span class="req" aria-hidden="true">*</span></span>
+            <input type="email" name="email" placeholder="e.g., aditi@email.com" required />
+            <small class="hint">Confirmation will be sent here.</small>
+          </label>
+
+          <label class="field">
+            <span class="label">Phone</span>
+            <input type="tel" name="phone" placeholder="e.g., +91 98765 43210" />
+            <small class="hint">Optional (for event updates).</small>
+          </label>
+
+          <label class="field">
+            <span class="label">Age group</span>
+            <select name="age">
+              <option value="">Select…</option>
+              <option>Under 18</option>
+              <option>18–25</option>
+              <option>26–40</option>
+              <option>41–60</option>
+              <option>60+</option>
+            </select>
+            <small class="hint">Helps plan seating & materials.</small>
+          </label>
+
+          <label class="field span-2">
+            <span class="label">Workshop track <span class="req" aria-hidden="true">*</span></span>
+            <select name="track" required>
+              <option value="">Choose a track…</option>
+              <option>Creative Crafts (Beginner)</option>
+              <option>Digital Basics (Beginner)</option>
+              <option>Community Leadership (Intermediate)</option>
+              <option>Wellness & Mindfulness (All levels)</option>
+            </select>
+            <small class="hint">You can switch at lunch if seats are available.</small>
+          </label>
+
+          <fieldset class="field span-2">
+            <legend class="label">Preferences</legend>
+
+            <div class="checks">
+              <label class="check">
+                <input type="checkbox" name="prefs" value="veg" />
+                <span class="check-ui" aria-hidden="true"></span>
+                Vegetarian refreshment
+              </label>
+
+              <label class="check">
+                <input type="checkbox" name="prefs" value="wheelchair" />
+                <span class="check-ui" aria-hidden="true"></span>
+                Wheelchair-access seating
+              </label>
+
+              <label class="check">
+                <input type="checkbox" name="prefs" value="front" />
+                <span class="check-ui" aria-hidden="true"></span>
+                Prefer front rows
+              </label>
+
+              <label class="check">
+                <input type="checkbox" name="prefs" value="updates" checked />
+                <span class="check-ui" aria-hidden="true"></span>
+                Send email updates
+              </label>
+            </div>
+
+            <small class="hint">Select all that apply.</small>
+          </fieldset>
+
+          <label class="field span-2">
+            <span class="label">Additional notes</span>
+            <textarea name="notes" rows="4" placeholder="Any allergies, access needs, or questions?"></textarea>
+            <small class="hint">Do not include sensitive personal data.</small>
+          </label>
+
+          <fieldset class="field span-2">
+            <legend class="label">Consent <span class="req" aria-hidden="true">*</span></legend>
+
+            <label class="check">
+              <input type="checkbox" name="consent" required />
+              <span class="check-ui" aria-hidden="true"></span>
+              I agree to be contacted about this event.
+            </label>
+
+            <small class="hint">Required to confirm registration.</small>
+          </fieldset>
+        </div>
+
+        <div class="actions">
+          <button class="btn ghost" type="reset">Clear</button>
+          <button class="btn primary" type="submit">Submit registration</button>
+        </div>
+
+        <p class="fineprint muted">
+          Tip: Use Tab / Shift+Tab to navigate fields. Focus styles are enabled for keyboard users.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <div class="wrap footer-inner">
+      <small>© 2025 Community Center</small>
+      <small class="muted">Accessible focus + clean form UI</small>
+    </div>
+  </footer>
+</body>
+</html>

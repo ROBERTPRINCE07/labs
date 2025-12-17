@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkySnap | Weather Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">WS</span>
+        <div>
+          <h1>SkySnap Weather</h1>
+          <p class="muted">Modules • Async/await • Errors • Animations</p>
+        </div>
+      </div>
+
+      <form id="searchForm" class="search" autocomplete="off" aria-label="Search location">
+        <label class="sr-only" for="q">City</label>
+        <input id="q" type="text" placeholder="Search city (e.g., Mumbai, Paris)..." required />
+        <button class="btn primary" type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <section class="panel now" aria-label="Current weather">
+      <div class="now__head">
+        <div>
+          <h2 id="place">—</h2>
+          <p id="subtitle" class="muted">Search a city to load weather.</p>
+        </div>
+        <span id="badge" class="badge">Ready</span>
+      </div>
+
+      <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+
+      <div class="now__grid">
+        <div class="metric">
+          <span class="metric__k">Temperature</span>
+          <span class="metric__v" id="temp">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric__k">Humidity</span>
+          <span class="metric__v" id="humidity">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric__k">Wind</span>
+          <span class="metric__v" id="wind">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric__k">Condition</span>
+          <span class="metric__v" id="cond">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel forecast" aria-label="Forecast">
+      <div class="panel__head">
+        <h3>Forecast (next hours)</h3>
+        <p class="muted">Loaded using a second API call.</p>
+      </div>
+
+      <div id="forecastGrid" class="forecast__grid">
+        <!-- populated by JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <small>© 2025 SkySnap</small>
+      <small class="muted">Data: Open‑Meteo (no API key required)</small>
+    </div>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
